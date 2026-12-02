@@ -1,0 +1,85 @@
+name: Bug report
+description: Something T3-Idea does wrong, reports wrongly, or does not do although it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A small file that shows the problem is the fastest way to a fix.
+        Do not paste private code, credentials or customer data.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - TypoScript / TSconfig
+        - Fluid
+        - Labels (XLIFF)
+        - TCA
+        - Services.yaml
+        - Conformance checks (PHP)
+        - EXT links / file templates
+        - Performance or crash
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What goes wrong
+      options:
+        - A problem is reported that is not a problem (false positive)
+        - A real problem is not reported
+        - Completion, navigation or hover is wrong or missing
+        - The editor is slow or results disappear
+        - The plugin crashed or shows Failed
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The file to open, where to put the cursor, what to type.
+      placeholder: |
+        1. Open Resources/Private/Templates/Item/List.html
+        2. Put the cursor on partial="..." and press Cmd+B
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+      placeholder: |
+        Expected: opens Partials/Item/Row.html
+        Actual: nothing happens
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal sample
+      description: The smallest file content (and its path inside the extension) that shows the problem.
+      render: text
+  - type: input
+    id: typo3
+    attributes:
+      label: TYPO3 version of the extension
+      description: The typo3/cms-core constraint in the extension's composer.json.
+      placeholder: "^13.4 || ^14.3"
+  - type: input
+    id: versions
+    attributes:
+      label: OpenIDEA and T3-Idea versions
+      description: Settings › Plugins shows both. A commit hash is fine for a build from source.
+      placeholder: "OpenIDEA 0.1.56, T3-Idea 0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: |
+        Lines that mention t3idea in the OpenIDEA log (Help › Show Log in Finder / Explorer / Files),
+        for example "slow editor call", "indexed ... in N ms" or "crashed".
+      render: text

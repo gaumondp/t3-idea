@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>T3-Idea</title>
+  <rect width="64" height="64" rx="14" fill="#FF8700"/>
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- T -->
+    <path d="M10 10 H30 M20 10 V33" stroke-width="7"/>
+    <!-- 3 -->
+    <path d="M37 10 H45 Q51 10 51 15.5 Q51 21 45 21 H42 M45 21 Q52 21 52 27.5 Q52 34 45 34 H37" stroke-width="6"/>
+    <!-- wrench handle -->
+    <path d="M11 50 H38" stroke-width="7.5"/>
+  </g>
+  <!-- wrench head with an open jaw on the right -->
+  <circle cx="45" cy="50" r="10" fill="#FFFFFF"/>
+  <rect x="45" y="46" width="12" height="8" fill="#FF8700"/>
+</svg>

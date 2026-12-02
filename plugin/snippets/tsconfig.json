@@ -1,0 +1,32 @@
+{
+  "TCEFORM": {
+    "prefix": ["tceform"],
+    "body": ["TCEFORM.${1:pages}.${2:field} {", "  disabled = 1", "}", "$0"],
+    "description": "Backend form field options"
+  },
+  "TCEMAIN": {
+    "prefix": ["tcemain"],
+    "body": ["TCEMAIN.${1:table}.${2:pages}.${3:disablePrependAtCopy} = ${4:1}", "$0"],
+    "description": "DataHandler option"
+  },
+  "Module options": {
+    "prefix": ["mod"],
+    "body": ["mod.${1:web_layout} {", "  $0", "}"],
+    "description": "Backend module options"
+  },
+  "User options": {
+    "prefix": ["options"],
+    "body": ["options.${1:pageTree} {", "  $0", "}"],
+    "description": "Backend user options"
+  },
+  "Import": {
+    "prefix": ["import"],
+    "body": ["@import 'EXT:${1:ext_key}/Configuration/TsConfig/${2:Page}.tsconfig'"],
+    "description": "Import a TSconfig file"
+  },
+  "Condition": {
+    "prefix": ["cond", "condition"],
+    "body": ["[${1:page[\"uid\"] == 1}]", "  $0", "[END]"],
+    "description": "A condition block"
+  }
+}

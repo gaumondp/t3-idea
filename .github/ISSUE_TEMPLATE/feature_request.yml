@@ -1,0 +1,43 @@
+name: Feature request
+description: Something T3-Idea should support for TYPO3 13 or 14.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - TypoScript / TSconfig
+        - Fluid
+        - Labels (XLIFF)
+        - TCA
+        - Services.yaml
+        - Conformance checks (PHP)
+        - File templates
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The task in your TYPO3 project, and what is hard about it today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What T3-Idea should do
+      description: Completion, navigation, a check, a quick fix... Show a short example file if it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: TYPO3 reference
+      description: A link to the TYPO3 documentation or changelog entry the feature follows, if any.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: How you do it today
+      description: Another IDE or plugin, a manual step, a script.

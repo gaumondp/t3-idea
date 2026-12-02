@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: OpenIDEA itself
+    url: https://github.com/l0ng-ai/openidea/issues
+    about: Problems with the IDE, its plugin API or other plugins belong there.

@@ -1,0 +1,6 @@
+id = "tsconfig"
+name = "TSconfig"
+extensions = ["tsconfig"]
+line-comment = "#"
+block-comment = ["/*", "*/"]
+indent = { tab-size = 2, insert-spaces = true }

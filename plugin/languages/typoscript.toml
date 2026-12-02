@@ -1,0 +1,7 @@
+id = "typoscript"
+name = "TypoScript"
+extensions = ["typoscript"]
+filenames = ["setup.txt", "constants.txt"]
+line-comment = "#"
+block-comment = ["/*", "*/"]
+indent = { tab-size = 2, insert-spaces = true }

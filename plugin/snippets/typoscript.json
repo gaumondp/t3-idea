@@ -1,0 +1,66 @@
+{
+  "PAGE object": {
+    "prefix": ["page"],
+    "body": ["${1:page} = PAGE", "$1 {", "  typeNum = ${2:0}", "  10 = ${3:FLUIDTEMPLATE}", "}", "$0"],
+    "description": "A PAGE object with one content object"
+  },
+  "TEXT object": {
+    "prefix": ["text"],
+    "body": ["${1:lib.name} = TEXT", "$1.value = ${2:value}", "$0"],
+    "description": "A TEXT content object"
+  },
+  "COA object": {
+    "prefix": ["coa"],
+    "body": ["${1:lib.name} = COA", "$1 {", "  10 = ${2:TEXT}", "}", "$0"],
+    "description": "A COA content object"
+  },
+  "FLUIDTEMPLATE object": {
+    "prefix": ["fluid", "fluidtemplate"],
+    "body": [
+      "${1:lib.name} = FLUIDTEMPLATE",
+      "$1 {",
+      "  templateName = ${2:Default}",
+      "  templateRootPaths.10 = EXT:${3:ext_key}/Resources/Private/Templates/",
+      "  partialRootPaths.10 = EXT:$3/Resources/Private/Partials/",
+      "  layoutRootPaths.10 = EXT:$3/Resources/Private/Layouts/",
+      "}",
+      "$0"
+    ],
+    "description": "A FLUIDTEMPLATE object with root paths"
+  },
+  "HMENU object": {
+    "prefix": ["hmenu"],
+    "body": ["${1:lib.menu} = HMENU", "$1 {", "  special = directory", "  special.value = ${2:1}", "  1 = TMENU", "  1.NO = 1", "}", "$0"],
+    "description": "An HMENU object"
+  },
+  "Condition": {
+    "prefix": ["cond", "condition"],
+    "body": ["[${1:request.getQueryParams()['x'] == '1'}]", "  $0", "[END]"],
+    "description": "A condition block"
+  },
+  "Import": {
+    "prefix": ["import"],
+    "body": ["@import 'EXT:${1:ext_key}/Configuration/TypoScript/${2:setup}.typoscript'"],
+    "description": "Import a TypoScript file"
+  },
+  "Copy": {
+    "prefix": ["copy"],
+    "body": ["${1:lib.new} < ${2:lib.existing}"],
+    "description": "Copy an object"
+  },
+  "Reference": {
+    "prefix": ["ref", "reference"],
+    "body": ["${1:lib.new} =< ${2:lib.existing}"],
+    "description": "Reference an object"
+  },
+  "Multi-line value": {
+    "prefix": ["ml", "multiline"],
+    "body": ["${1:value} (", "  $0", ")"],
+    "description": "A multi-line value"
+  },
+  "stdWrap": {
+    "prefix": ["wrap"],
+    "body": ["${1:lib.name}.stdWrap {", "  wrap = ${2:<div>|</div>}", "}", "$0"],
+    "description": "A stdWrap block with wrap"
+  }
+}

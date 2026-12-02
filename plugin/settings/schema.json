@@ -1,0 +1,31 @@
+{
+  "properties": {
+    "target": {
+      "type": "string",
+      "title": "TYPO3 major version",
+      "description": "Version the conformance checks and refactorings assume when an extension declares no TYPO3 constraint in composer.json.",
+      "enum": ["13", "14"],
+      "default": "13"
+    },
+    "fluidNamespaces": {
+      "type": "array",
+      "title": "Fluid namespaces",
+      "description": "Extra project-wide Fluid namespaces, one per line: prefix = Vendor\\Ns1, Vendor\\Ns2",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "labelCalls": {
+      "type": "array",
+      "title": "Extra label calls",
+      "description": "Names of ViewHelpers besides f:translate whose key argument is a label key (for example label).",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "conformance.enabled": {
+      "type": "boolean",
+      "title": "Conformance diagnostics",
+      "description": "Report removed or deprecated TYPO3 APIs in PHP files of extensions.",
+      "default": true
+    }
+  }
+}

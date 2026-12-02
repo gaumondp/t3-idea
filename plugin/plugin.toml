@@ -1,0 +1,125 @@
+id = "t3idea.t3-idea"
+name = "T3-Idea"
+version = "0.1.0"
+description = "A TYPO3-centric plugin for TypoScript, Fluid, XLIFF and TCA. TYPO3 13 and 14 support: TypoScript and TSconfig (highlighting, structure, completion, navigation, checks), Fluid (ViewHelpers, partials, layouts, sections), XLIFF labels, TCA, Services.yaml, EXT: links and TYPO3 14 conformance checks."
+authors = ["Patrick Gaumond"]
+license = "Apache-2.0"
+homepage = "https://github.com/gaumondp/t3-idea"
+icon = "icon.svg"
+categories = ["languages", "frameworks"]
+engines.openidea = "^1.19"
+# Editor calls only read cached project indexes; the indexes are built in the
+# background from these events (file opened, files changed, focus, every 60 s).
+wasm = "dist/plugin.wasm"
+activation = [
+  "on-language:typoscript",
+  "on-language:tsconfig",
+  "on-event:file-opened",
+  "on-event:files-changed",
+  "on-event:editor-focused",
+  "on-schedule:60",
+]
+
+[capabilities]
+required = ["project.read", "events"]
+
+[capabilities.reasons]
+"project.read" = "Reads the TYPO3 extensions of the open project (composer.json, TypoScript, Fluid, labels, TCA, Services.yaml) to build its indexes."
+"events" = "Rebuilds those indexes in the background when a file opens or files change, so the editor never waits for them."
+
+[contributes.settings]
+schema = "settings/schema.json"
+
+[[contributes.languages]]
+path = "languages/typoscript.toml"
+
+[[contributes.languages]]
+path = "languages/tsconfig.toml"
+
+[[contributes.providers]]
+kinds = ["diagnostics"]
+languages = ["typoscript", "tsconfig", "xml", "html", "php", "yaml"]
+
+[[contributes.snippets]]
+language = "typoscript"
+path = "snippets/typoscript.json"
+
+[[contributes.snippets]]
+language = "tsconfig"
+path = "snippets/tsconfig.json"
+
+[[contributes.fileTemplates]]
+id = "typoscript-file"
+name = "TypoScript File"
+extension = "typoscript"
+path = "templates/setup.typoscript"
+
+[[contributes.fileTemplates]]
+id = "tsconfig-file"
+name = "TSconfig File"
+extension = "tsconfig"
+path = "templates/page.tsconfig"
+
+[[contributes.providers]]
+kinds = ["document-links"]
+languages = ["*"]
+
+[[contributes.providers]]
+kinds = ["definition"]
+languages = ["*"]
+
+[[contributes.providers]]
+kinds = ["completion", "code-actions"]
+languages = ["typoscript", "tsconfig", "html", "php", "yaml"]
+
+[[contributes.providers]]
+kinds = ["semantic-tokens"]
+languages = ["html"]
+
+[[contributes.providers]]
+kinds = ["line-markers"]
+languages = ["php", "html", "xml"]
+
+[[contributes.fileTemplates]]
+id = "event-listener"
+name = "TYPO3 Event Listener"
+extension = "php"
+path = "templates/EventListener.php"
+
+[[contributes.fileTemplates]]
+id = "console-command"
+name = "TYPO3 Console Command"
+extension = "php"
+path = "templates/ConsoleCommand.php"
+
+[[contributes.fileTemplates]]
+id = "middleware"
+name = "TYPO3 PSR-15 Middleware"
+extension = "php"
+path = "templates/Middleware.php"
+
+[[contributes.fileTemplates]]
+id = "action-controller"
+name = "TYPO3 Extbase Controller"
+extension = "php"
+path = "templates/ActionController.php"
+
+[[contributes.fileTemplates]]
+id = "viewhelper"
+name = "TYPO3 Fluid ViewHelper"
+extension = "php"
+path = "templates/ViewHelper.php"
+
+[[contributes.fileTemplates]]
+id = "fluid-template"
+name = "TYPO3 Fluid Template"
+extension = "html"
+path = "templates/FluidTemplate.html"
+
+[[contributes.providers]]
+kinds = ["formatting", "hover"]
+languages = ["typoscript", "tsconfig"]
+
+[[contributes.providers]]
+kinds = ["hover"]
+languages = ["html", "php", "xml", "yaml"]
