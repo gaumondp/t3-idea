@@ -280,7 +280,7 @@ fn build_action(
             text::position(&doc.text, conv.remove.start),
             text::position(&doc.text, conv.remove.end),
         ),
-        text: String::new(),
+        text: conv.replace_with.to_string(),
     };
     let name = conv
         .attribute
@@ -779,6 +779,34 @@ mod tests {
             ),
             "{php_after}"
         );
+    }
+
+    /// Review of PR l0ng-ai/openidea-plugins#448: a class registered by name only, no resource
+    /// glob. After the move, the YAML must still define the service.
+    #[test]
+    fn sv2_moving_the_only_tag_keeps_the_service_registered() {
+        let m = setup();
+        let yaml = "services:\n  _defaults:\n    autowire: true\n    autoconfigure: true\n  Vendor\\MyExt\\Listener:\n    tags:\n      - { name: event.listener, identifier: 'e/listener' }\n";
+        m.add_file(YAML_PATH, yaml);
+        m.add_file(
+            &format!("{ROOT}/Classes/Listener.php"),
+            "<?php\nnamespace Vendor\\MyExt;\n\nfinal class Listener\n{\n}\n",
+        );
+        m.bump_project_generation("/p");
+        let sel = pos(yaml, "Vendor\\MyExt\\Listener:", "Listener", 1);
+        let got = code_actions(&yaml_doc(yaml), Range::new(sel, sel));
+        let a = got
+            .iter()
+            .find(|a| a.title == "Move to #[AsEventListener] attribute")
+            .expect("action");
+        let after = apply(yaml, &a.edits[0].1);
+        assert!(after.ends_with("  Vendor\\MyExt\\Listener: ~\n"), "{after}");
+        let ids: Vec<String> = scan_services(&after)
+            .entries
+            .into_iter()
+            .map(|e| e.id)
+            .collect();
+        assert_eq!(ids, ["Vendor\\MyExt\\Listener"], "the definition stays");
     }
 
     #[test]

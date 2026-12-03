@@ -29,9 +29,12 @@ pub struct AttributeConversion {
     pub import: String,
     /// Class that receives the attribute.
     pub target_class: String,
-    /// YAML byte range to remove: the tag item, the whole `tags:` block when it is the only tag,
-    /// the `public:` line, or the whole entry when nothing else would remain in it.
+    /// YAML byte range to replace with `replace_with`: the tag item, the whole `tags:` block when
+    /// it is the only tag, the `public:` line, or the entry's body when nothing else would remain
+    /// in it (then `replace_with` is ` ~`, so the service definition stays).
     pub remove: Range<usize>,
+    /// Text that replaces `remove`.
+    pub replace_with: &'static str,
     /// Minimum TYPO3 major that supports the attribute.
     pub min_typo3_major: u32,
 }
@@ -53,21 +56,23 @@ pub fn conversions(scan: &ServicesScan) -> Vec<AttributeConversion> {
             continue;
         }
         let target = e.class.clone().unwrap_or_else(|| e.id.clone());
-        // Removing the only key left in the entry removes the whole entry.
+        // Moving the only key of the entry leaves the bare definition `Id: ~`: the attribute
+        // configures a registered service, it does not register the class, and no resource
+        // glob may cover it (review of l0ng-ai/openidea-plugins#448). Line breaks stay as they are.
         let sole = |block: &Range<usize>| {
             if e.key_count <= 1 {
-                e.range.clone()
+                (e.key_end..e.content_end, " ~")
             } else {
-                block.clone()
+                (block.clone(), "")
             }
         };
         for tag in &e.tags {
             let Some((kind, attribute, import, min)) = tag_attribute(tag) else {
                 continue;
             };
-            let remove = match (e.tags.len(), &e.tags_range) {
+            let (remove, replace_with) = match (e.tags.len(), &e.tags_range) {
                 (1, Some(r)) => sole(r),
-                _ => tag.range.clone(),
+                _ => (tag.range.clone(), ""),
             };
             out.push(AttributeConversion {
                 kind,
@@ -75,17 +80,20 @@ pub fn conversions(scan: &ServicesScan) -> Vec<AttributeConversion> {
                 import: import.to_string(),
                 target_class: target.clone(),
                 remove,
+                replace_with,
                 min_typo3_major: min,
             });
         }
         if let (Some(true), Some(r)) = (e.public, &e.public_range) {
+            let (remove, replace_with) = sole(r);
             out.push(AttributeConversion {
                 kind: AttributeKind::AutoconfigurePublic,
                 attribute: "#[Autoconfigure(public: true)]".to_string(),
                 import: "Symfony\\Component\\DependencyInjection\\Attribute\\Autoconfigure"
                     .to_string(),
                 target_class: target,
-                remove: sole(r),
+                remove,
+                replace_with,
                 min_typo3_major: 12,
             });
         }
@@ -195,8 +203,44 @@ mod tests {
 
     fn removed(yaml: &str, c: &AttributeConversion) -> String {
         let mut s = yaml.to_string();
-        s.replace_range(c.remove.clone(), "");
+        s.replace_range(c.remove.clone(), c.replace_with);
         s
+    }
+
+    /// Review of PR l0ng-ai/openidea-plugins#448: an explicitly registered class with no
+    /// resource glob. Symfony's attribute configures a registered definition; it does not
+    /// register the class, so the definition must stay.
+    const ONLY_TAG: &str = "\
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+  V\\E\\Listener:
+    tags:
+      - { name: event.listener, identifier: 'e/listener' }
+";
+
+    #[test]
+    fn sv2_moving_the_only_tag_keeps_the_bare_service_definition() {
+        let c = conv(ONLY_TAG);
+        assert_eq!(c.len(), 1);
+        assert_eq!(
+            removed(ONLY_TAG, &c[0]),
+            "services:\n  _defaults:\n    autowire: true\n    autoconfigure: true\n  V\\E\\Listener: ~\n"
+        );
+        // Windows line endings are kept, and so is an entry at the end without a newline.
+        let crlf = ONLY_TAG.replace('\n', "\r\n");
+        assert!(removed(&crlf, &conv(&crlf)[0]).ends_with("  V\\E\\Listener: ~\r\n"));
+        let no_eol = ONLY_TAG.trim_end();
+        assert!(removed(no_eol, &conv(no_eol)[0]).ends_with("  V\\E\\Listener: ~"));
+    }
+
+    #[test]
+    fn sv2_moving_public_when_it_is_the_only_key_keeps_the_definition() {
+        let y = "services:\n  _defaults:\n    autoconfigure: true\n  A\\P:\n    public: true\n";
+        let c = conv(y);
+        assert_eq!(c[0].kind, AttributeKind::AutoconfigurePublic);
+        assert!(removed(y, &c[0]).ends_with("  A\\P: ~\n"));
     }
 
     const LISTENER: &str = "\
@@ -226,10 +270,10 @@ services:
         assert_eq!(c[0].target_class, "A\\L");
         assert_eq!(c[0].min_typo3_major, 13);
         assert!(!c[0].applies_to(12) && c[0].applies_to(13) && c[0].applies_to(14));
-        // sole tag and nothing else in the entry: the whole entry goes
+        // sole tag and nothing else in the entry: the bare definition stays
         assert_eq!(
             removed(LISTENER, &c[0]),
-            "services:\n  _defaults:\n    autoconfigure: true\n  A\\Keep:\n    arguments: ['@x']\n"
+            "services:\n  _defaults:\n    autoconfigure: true\n  A\\L: ~\n  A\\Keep:\n    arguments: ['@x']\n"
         );
     }
 

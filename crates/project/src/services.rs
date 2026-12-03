@@ -84,6 +84,10 @@ pub struct ServiceEntry {
     pub public_range: Option<Range<usize>>,
     /// Number of child keys of the entry (`tags`, `public`, `class`, ...).
     pub key_count: usize,
+    /// Offset just after the `:` of the entry's key.
+    pub key_end: usize,
+    /// End of the entry's last line, before its line break.
+    pub content_end: usize,
 }
 
 /// Result of a scan.
@@ -129,12 +133,15 @@ struct Scanner {
     /// Open block list: key name and the key's indent.
     list: Option<(String, usize)>,
     tag_item_indent: Option<usize>,
+    /// End of the current line, before its line break.
+    content_end: usize,
 }
 
 impl Scanner {
     fn line(&mut self, off: usize, raw: &str) {
         let line_end = off + raw.len();
         let content = raw.trim_end_matches(['\n', '\r']);
+        self.content_end = off + content.len();
         let ind = content.bytes().take_while(|&c| c == b' ').count();
         let rest = &content[ind..];
         let body = rest[..comment_start(rest)].trim_end();
@@ -205,6 +212,8 @@ impl Scanner {
             id_range: range,
             is_resource_block: block,
             range: off..line_end,
+            key_end: bs + v,
+            content_end: self.content_end,
             ..Default::default()
         });
         let value = body[v..].trim_start();
@@ -227,6 +236,8 @@ impl Scanner {
             return;
         }
         self.entry().range.end = line_end;
+        let content_end = self.content_end;
+        self.entry().content_end = content_end;
         if let Some((_, ki)) = &self.list
             && (ind < *ki || (ind == *ki && !body.starts_with('-')))
         {
