@@ -178,14 +178,15 @@ pub fn warm(project: &Project) -> Warmed {
     // A project without a TYPO3 extension has nothing to index: no task, no other scan. The
     // extension map stays cached, so later ticks cost one check.
     let ext_stale = !index::is_fresh("extensions", project);
-    let ext_start = Instant::now();
+    // The total starts here, so it includes the extension map built by the check below.
+    let start = Instant::now();
+    let ext_start = start;
     if ext::cached_extensions(project).is_ok_and(|m| m.keys().is_empty()) {
         return Warmed::NotTypo3;
     }
     let ext_ms = ext_start.elapsed().as_millis();
     let root = project.root().unwrap_or_default();
     let task = host::begin_task("T3-Idea: indexing the TYPO3 project", true);
-    let start = Instant::now();
     type Step = (&'static str, fn(&Project));
     let steps: [Step; 5] = [
         ("extensions", |p| {
