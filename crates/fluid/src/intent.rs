@@ -96,28 +96,40 @@ fn unquote(s: &str) -> Option<String> {
         .then(|| s[1..s.len() - 1].replace("\\'", "'").replace("\\\"", "\""))
 }
 
-fn is_plain_literal(s: &str) -> bool {
-    matches!(s, "true" | "false" | "null")
-        || (!s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == '.'))
+// An attribute value is parsed exactly like a quoted inline string (Fluid 5
+// `TemplateParser::recursiveArrayHandler` and `buildArgumentObjectTree`). An inline number
+// becomes an int or a float and `true`, `false`, `null` become variable reads, so those keep
+// their meaning in an attribute only in the cases below.
+
+/// An integer without a leading zero: `10` and `"10"` give the same value to an `int` and a
+/// `string` argument.
+// shortcut: a `mixed` argument gets `"10"` instead of `10`; refuse integers too if a
+// ViewHelper compares a `mixed` argument strictly.
+fn is_plain_integer(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit()) && (s == "0" || !s.starts_with('0'))
 }
 
-/// Inline argument value to a double-quoted attribute value; `None` if it cannot be written.
+/// Inline argument value to a double-quoted attribute value; `None` if no attribute value has
+/// the same meaning (`true`, `false`, `null`, decimals, leading zeros, a `"`).
 fn to_attribute(raw: &str) -> Option<String> {
     let v = match unquote(raw) {
         Some(text) => text,
-        None if is_plain_literal(raw) || (raw.starts_with('{') && raw.ends_with('}')) => {
+        None if is_plain_integer(raw) || (raw.starts_with('{') && raw.ends_with('}')) => {
             raw.to_string()
+        }
+        None if matches!(raw, "true" | "false" | "null")
+            || raw.starts_with(|c: char| c.is_ascii_digit() || c == '.' || c == '-') =>
+        {
+            return None;
         }
         None => format!("{{{raw}}}"),
     };
     (!v.contains('"')).then_some(v)
 }
 
-/// Attribute value to an inline argument value.
+/// Attribute value to an inline argument value: a single-quoted string, unless the value is
+/// exactly one variable or an array.
 fn to_argument(v: &str) -> String {
-    if is_plain_literal(v) {
-        return v.to_string();
-    }
     if let Some(inner) = v.strip_prefix('{').and_then(|x| x.strip_suffix('}')) {
         let inner = inner.trim();
         if is_ident(inner.split('.').next().unwrap_or_default())
@@ -247,7 +259,11 @@ pub fn comment_to_fluid(text: &str, offset: usize, ns: &Namespaces) -> Option<Te
         return None;
     }
     let inner = &text[start + 4..end - 3];
-    if inner.trim_start().starts_with("[if") || inner.contains("<![endif]") {
+    // A `</x:comment>` inside would close the new comment early.
+    if inner.trim_start().starts_with("[if")
+        || inner.contains("<![endif]")
+        || inner.contains(":comment>")
+    {
         return None;
     }
     let prefix = if ns.is_fluid("f") {

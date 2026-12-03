@@ -517,6 +517,46 @@ fn fl7_tag_to_inline_content_and_empty_and_escape() {
     );
 }
 
+/// Fluid 5 (`TemplateParser::recursiveArrayHandler`): an inline quoted string goes through the
+/// same `buildArgumentObjectTree` as an attribute value, while an inline number becomes an int
+/// or a float and `true`, `false`, `null` become variable reads. Only a quoted string has the
+/// same meaning in both syntaxes.
+#[test]
+fn fl7_tag_to_inline_keeps_attribute_values_as_strings() {
+    for (value, inline) in [
+        ("1.50", "'1.50'"),
+        ("3", "'3'"),
+        ("true", "'true'"),
+        ("null", "'null'"),
+        ("{price}", "price"),
+    ] {
+        let t = format!(r#"<f:variable name="p" value="{value}"/>"#);
+        assert_eq!(
+            apply(&t, &tag_to_inline(&t, 3).unwrap()),
+            format!("{{f:variable(name: 'p', value: {inline})}}"),
+            "{value}"
+        );
+    }
+}
+
+#[test]
+fn fl7_inline_to_tag_refuses_literals_that_change_type_in_an_attribute() {
+    for value in ["true", "false", "null", "1.50", "007"] {
+        let t = format!("{{f:variable(name: 'p', value: {value})}}");
+        assert!(inline_to_tag(&t, 3).is_none(), "{value}");
+    }
+    // A plain integer reads the same for an int or a string argument.
+    let t = "{t -> f:format.crop(maxCharacters: 10)}";
+    assert!(inline_to_tag(t, 5).is_some());
+}
+
+#[test]
+fn fl7_comment_to_fluid_refuses_a_comment_that_holds_a_fluid_comment() {
+    let ns = Namespaces::defaults();
+    let t = "<!-- see <f:comment>x</f:comment> -->";
+    assert!(comment_to_fluid(t, 6, &ns).is_none());
+}
+
 #[test]
 fn fl7_tag_to_inline_refusals() {
     let t = r#"<f:if condition="x"><b>y</b></f:if>"#;

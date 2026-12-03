@@ -301,6 +301,19 @@ fn build_action(
 fn php_edits(php: &str, conv: &AttributeConversion) -> Option<Vec<TextEdit>> {
     let short = conv.target_class.rsplit('\\').next()?;
     let class_line = class_decls(php).into_iter().find(|(n, _)| n == short)?.1;
+    // shortcut: looks at the whole file, which holds one class in TYPO3 extensions; scope it to
+    // the class's attribute block if files with several classes need the move.
+    let name = conv.import.rsplit('\\').next()?;
+    let present = [
+        format!("#[{name}"),
+        format!("\\{name}("),
+        format!("\\{name}]"),
+    ]
+    .iter()
+    .any(|needle| php.contains(needle.as_str()));
+    if present && !conv.kind.repeatable() {
+        return None;
+    }
     let insert = |at: usize, s: String| TextEdit {
         range: Range::new(text::position(php, at), text::position(php, at)),
         text: s,
@@ -807,6 +820,32 @@ mod tests {
             .map(|e| e.id)
             .collect();
         assert_eq!(ids, ["Vendor\\MyExt\\Listener"], "the definition stays");
+    }
+
+    /// `AsCommand` and `AsController` are not repeatable (`#[\Attribute(\Attribute::TARGET_CLASS)]`
+    /// in Symfony 7 and TYPO3 14): a second one makes reflection throw and the container fails.
+    #[test]
+    fn sv2_a_non_repeatable_attribute_already_on_the_class_is_not_added_again() {
+        let m = setup();
+        let yaml = "services:\n  _defaults:\n    autoconfigure: true\n  Vendor\\MyExt\\Command\\Run:\n    tags:\n      - { name: console.command, command: 'a:b' }\n";
+        m.add_file(YAML_PATH, yaml);
+        let sel = pos(yaml, "Command\\Run:", "Run", 1);
+        for php in [
+            "<?php\nnamespace Vendor\\MyExt\\Command;\n\nuse Symfony\\Component\\Console\\Attribute\\AsCommand;\n\n#[AsCommand(name: 'a:b')]\nfinal class Run\n{\n}\n",
+            "<?php\nnamespace Vendor\\MyExt\\Command;\n\n#[\\Symfony\\Component\\Console\\Attribute\\AsCommand('a:b')]\nfinal class Run\n{\n}\n",
+        ] {
+            m.add_file(&format!("{ROOT}/Classes/Command/Run.php"), php);
+            m.bump_project_generation("/p");
+            let got = code_actions(&yaml_doc(yaml), Range::new(sel, sel));
+            assert!(got.is_empty(), "{got:?}");
+        }
+        // Without the attribute the move is offered.
+        m.add_file(
+            &format!("{ROOT}/Classes/Command/Run.php"),
+            "<?php\nnamespace Vendor\\MyExt\\Command;\n\nfinal class Run\n{\n}\n",
+        );
+        m.bump_project_generation("/p");
+        assert_eq!(code_actions(&yaml_doc(yaml), Range::new(sel, sel)).len(), 1);
     }
 
     #[test]

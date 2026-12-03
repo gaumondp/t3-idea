@@ -39,6 +39,14 @@ pub struct AttributeConversion {
     pub min_typo3_major: u32,
 }
 
+impl AttributeKind {
+    /// Whether a class may carry the attribute more than once (`\Attribute::IS_REPEATABLE`, read
+    /// in Symfony 7 and TYPO3 14). A second non-repeatable one makes reflection throw.
+    pub fn repeatable(self) -> bool {
+        !matches!(self, AttributeKind::AsCommand | AttributeKind::AsController)
+    }
+}
+
 impl AttributeConversion {
     /// True when the attribute is supported by the given TYPO3 major.
     pub fn applies_to(&self, major: u32) -> bool {
