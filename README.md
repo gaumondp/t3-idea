@@ -18,7 +18,8 @@ T3-Idea is an independent project. It is not affiliated with or endorsed by the 
 - Go to definition: an object path to where it is set (copies and references included), a constant to its definition, `@import` to the matching files, `Vendor\Ext\Class->method` to the PHP method.
 - Hover: property description and type, constant value.
 - Problems: unclosed block, stray `}`, missing operator, `*/` that closes no comment, missing `@import` or `EXT:` target, undefined constant.
-- Quick fix: `<INCLUDE_TYPOSCRIPT:` to `@import`. Snippets for frequent constructions.
+- Quick fix: `<INCLUDE_TYPOSCRIPT:` to `@import`, offered only when it loads the same TypoScript: an `EXT:` file ending in `.typoscript` or `.tsconfig`, without a condition. A `.txt` or `.ts` file, a path outside an extension or a `DIR:` include must be renamed or moved first (see the [TYPO3 migration guide](https://docs.typo3.org/c/typo3/cms-core/main/en-us/Changelog/13.4/Deprecation-105171-INCLUDE_TYPOSCRIPTTypoScriptSyntax.html)).
+- Snippets for frequent constructions.
 
 ### Fluid
 
@@ -44,7 +45,7 @@ T3-Idea is an independent project. It is not affiliated with or endorsed by the 
 ### TCA, `Services.yaml` and PHP
 
 - TCA files: completion of keys and values (`type`, `renderType`, `eval`, table and field names), navigation from `foreign_table`, `allowed` and `showitem`, and problems for unknown fields or palettes in `showitem` (a missing comma is named as such).
-- `Services.yaml`: navigation from classes, `@service` references, `resource` and `exclude` paths, and quick fixes that move tags to PHP attributes where the target TYPO3 version supports them.
+- `Services.yaml`: navigation from classes, `@service` references, `resource` and `exclude` paths, and quick fixes that move tags to PHP attributes where the target TYPO3 version supports them. The service definition stays (`Vendor\Ext\Class: ~`) when the moved key was its only one.
 - PHP gutter markers showing how and where a class is registered as a service.
 - Backend route names and icon identifiers: completion and navigation.
 - Conformance checks for the TYPO3 version each extension declares in `composer.json`: `$GLOBALS['TSFE']`, `@inject`, `ObjectManager`, Extbase doc annotations, `$GLOBALS['TCA']` in base TCA files, renamed backend module parents, missing `declare(strict_types=1)`. Bundled libraries under `Resources/` are not checked.

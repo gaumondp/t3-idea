@@ -275,6 +275,22 @@ mod tests {
         assert!(code_actions(&c, Range::new(pos(0, 3), pos(0, 3))).is_empty());
     }
 
+    /// Review of PR l0ng-ai/openidea-plugins#448: `@import` cannot load these targets as they
+    /// are, so the action would silently drop the included TypoScript.
+    #[test]
+    fn ts12_no_action_when_a_file_must_be_moved_or_renamed() {
+        for source in [
+            "FILE:EXT:e/Configuration/TypoScript/setup.txt",
+            "FILE:./fileadmin/templates/setup.typoscript",
+            "DIR:EXT:e/Configuration/TypoScript/",
+        ] {
+            let text = format!("<INCLUDE_TYPOSCRIPT: source=\"{source}\">\n");
+            let d = doc("/p/a.typoscript", "typoscript", &text);
+            let got = code_actions(&d, Range::new(pos(0, 3), pos(0, 3)));
+            assert!(got.is_empty(), "{source}: {got:?}");
+        }
+    }
+
     const COMPOSER: &str = r#"{"name":"v/my-ext","type":"typo3-cms-extension","extra":{"typo3/cms":{"extension-key":"my_ext"}}}"#;
 
     fn project() -> MockHost {

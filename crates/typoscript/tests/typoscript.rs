@@ -228,17 +228,42 @@ fn ts12_convert_include() {
         Ok("@import 'EXT:a/Config/b.typoscript'".to_string())
     );
     assert_eq!(
-        convert_include(r#"<INCLUDE_TYPOSCRIPT: source="DIR:EXT:a/Config/">"#),
-        Ok("@import 'EXT:a/Config/*.typoscript'".to_string())
+        convert_include(r#"<INCLUDE_TYPOSCRIPT: source="FILE:EXT:a/Configuration/page.tsconfig">"#),
+        Ok("@import 'EXT:a/Configuration/page.tsconfig'".to_string())
     );
     assert_eq!(
-        convert_include(r#"<INCLUDE_TYPOSCRIPT: source="FILE:EXT:a/b.ts" condition="[x]">"#),
+        convert_include(
+            r#"<INCLUDE_TYPOSCRIPT: source="FILE:EXT:a/b.typoscript" condition="[x]">"#
+        ),
         Err(ConvertError::ConditionNotConvertible)
     );
     assert_eq!(
         convert_include("<INCLUDE_TYPOSCRIPT: >"),
         Err(ConvertError::NoSource)
     );
+}
+
+/// Review of PR l0ng-ai/openidea-plugins#448, after the TYPO3 13.4 migration guide
+/// (Deprecation-105171): `@import` loads only `EXT:` files ending in `.typoscript` or
+/// `.tsconfig`, and no folder recursively. Anything else needs a file moved or renamed first,
+/// so the action is not offered.
+#[test]
+fn ts12_includes_that_need_a_file_moved_or_renamed_are_not_converted() {
+    for source in [
+        "FILE:EXT:e/Configuration/TypoScript/setup.txt",
+        "FILE:EXT:e/Configuration/TypoScript/setup.ts",
+        "FILE:./fileadmin/templates/setup.typoscript",
+        "FILE:fileadmin/templates/setup.typoscript",
+        // The legacy DIR include is recursive and honours `extensions=`; `@import` is neither.
+        "DIR:EXT:e/Configuration/TypoScript/",
+    ] {
+        let line = format!(r#"<INCLUDE_TYPOSCRIPT: source="{source}">"#);
+        assert_eq!(
+            convert_include(&line),
+            Err(ConvertError::NeedsFileChanges),
+            "{source}"
+        );
+    }
 }
 
 #[test]

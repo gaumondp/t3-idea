@@ -349,12 +349,18 @@ pub enum ConvertError {
     NoSource,
     /// A `condition=` attribute has no `@import` equivalent.
     ConditionNotConvertible,
+    /// `@import` cannot load the target as it is: not an `EXT:` file ending in `.typoscript` or
+    /// `.tsconfig`, or a folder (recursive in the legacy syntax). A file must be moved or
+    /// renamed first.
+    NeedsFileChanges,
 }
 
-/// Replacement `@import` text for one `<INCLUDE_TYPOSCRIPT: ...>` line.
-/// `FILE:x` becomes `@import 'x'`; `DIR:x/` becomes `@import 'x/*.typoscript'`
-/// (shortcut: the `extensions=` attribute is ignored). A `condition=` attribute
-/// gives `Err(ConditionNotConvertible)`.
+/// Replacement `@import` text for one `<INCLUDE_TYPOSCRIPT: ...>` line, only when it loads the
+/// same TypoScript: `FILE:EXT:x.typoscript` (or `.tsconfig`) becomes `@import 'EXT:x.typoscript'`.
+/// After the TYPO3 13.4 migration guide (Deprecation-105171), `@import` loads only `EXT:` files
+/// with those endings and no folder recursively, so a `.txt` or `.ts` file, a path outside an
+/// extension and any `DIR:` include give `Err(NeedsFileChanges)`. A `condition=` attribute gives
+/// `Err(ConditionNotConvertible)`.
 pub fn convert_include(line: &str) -> Result<String, ConvertError> {
     let attr = |name: &str| {
         let key = format!("{name}=\"");
@@ -365,18 +371,13 @@ pub fn convert_include(line: &str) -> Result<String, ConvertError> {
     if line.contains("condition=") {
         return Err(ConvertError::ConditionNotConvertible);
     }
-    if let Some(f) = src.strip_prefix("FILE:") {
-        Ok(format!("@import '{f}'"))
-    } else if let Some(d) = src.strip_prefix("DIR:") {
-        Ok(format!(
-            "@import '{}*.typoscript'",
-            if d.ends_with('/') {
-                d.to_string()
-            } else {
-                format!("{d}/")
-            }
-        ))
+    if src.starts_with("DIR:") {
+        return Err(ConvertError::NeedsFileChanges);
+    }
+    let file = src.strip_prefix("FILE:").ok_or(ConvertError::NoSource)?;
+    if file.starts_with("EXT:") && (file.ends_with(".typoscript") || file.ends_with(".tsconfig")) {
+        Ok(format!("@import '{file}'"))
     } else {
-        Err(ConvertError::NoSource)
+        Err(ConvertError::NeedsFileChanges)
     }
 }
