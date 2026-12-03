@@ -1,6 +1,7 @@
 id = "t3idea.t3-idea"
 name = "T3-Idea"
-version = "0.1.0"
+version = "0.1.1"
+change-notes = "0.1.1: moving a service's only tag to a PHP attribute keeps the service definition; Replace with @import is offered only when @import loads the same TypoScript."
 description = "A TYPO3-centric plugin for TypoScript, Fluid, XLIFF and TCA. TYPO3 13 and 14 support: TypoScript and TSconfig (highlighting, structure, completion, navigation, checks), Fluid (ViewHelpers, partials, layouts, sections), XLIFF labels, TCA, Services.yaml, EXT: links and TYPO3 14 conformance checks."
 authors = ["Patrick Gaumond"]
 license = "Apache-2.0"
