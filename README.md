@@ -75,7 +75,14 @@ T3-Idea requires two low-risk capabilities, accepts one optional capability, and
 
 ## Debug mode
 
-When something does not work (no highlighting, no problems reported, no indexing), turn on **Debug mode** in **Settings › Plugins › T3-Idea**, reproduce the problem, then run **T3-Idea: Copy Debug Report** (Find Action).
+When something does not work (no highlighting, no problems reported, no indexing):
+
+1. Turn on **Debug mode** in **Settings › Plugins › T3-Idea**, then close Settings.
+2. Reproduce the problem.
+3. In the project window, open **Find Action** (default IntelliJ keymap: <kbd>⇧⌘A</kbd> on macOS, <kbd>Ctrl+Shift+A</kbd> on Windows). The shortcut of your keymap is listed in **Settings › Keymap** under Find Action.
+4. Type `Copy Debug Report` and run **T3-Idea: Copy Debug Report**. The tab **Output: T3-Idea** opens with the report, and the report is copied to the clipboard.
+
+Run the command from the project window. The **Run** button beside the command in **Settings › Plugins** runs it in the Settings window, which has no editor: the report is copied, but the tab does not open.
 
 - Only anomalies are noted, never every call: a slow editor call, a call right after an indexing, a highlight answer with no token for a text that has content, an unknown language, a project where no TYPO3 extension is found, a refused publication of problems, an invalid setting.
 - Each note is stored in the **T3-Idea** output and written to the IDE log at Info level (in a remote window such as WSL, the log of the server: `~/.openidea/logs/server-<key>.log`).
