@@ -9,7 +9,12 @@ use openidea_plugin::host;
 
 /// Setting `target`: the TYPO3 major to check against, `None` when unset or not `13` / `14`.
 pub fn target_major() -> Option<u32> {
-    parse_target(&host::setting("target")?)
+    let raw = host::setting("target")?;
+    let major = parse_target(&raw);
+    if major.is_none() {
+        crate::debug::note("setting", &format!("target has the invalid value {raw}"));
+    }
+    major
 }
 
 /// Setting `fluidNamespaces`: `(prefix, php namespace)` pairs, one per namespace.
@@ -29,6 +34,11 @@ pub fn label_calls() -> Vec<String> {
 /// Setting `conformance.enabled`; true unless explicitly switched off.
 pub fn conformance_enabled() -> bool {
     host::setting_bool("conformance.enabled").unwrap_or(true)
+}
+
+/// Setting `debug.enabled`; false unless explicitly switched on.
+pub fn debug_enabled() -> bool {
+    host::setting_bool("debug.enabled").unwrap_or(false)
 }
 
 fn string_list(key: &str) -> Vec<String> {
@@ -89,6 +99,32 @@ mod tests {
                 ("my".to_string(), "Acme\\B\\ViewHelpers".to_string())
             ]
         );
+    }
+
+    #[test]
+    fn dbg5_an_invalid_target_is_noted() {
+        let mock = MockHost::install();
+        mock.set_setting("debug.enabled", "true");
+        mock.set_setting("target", "\"14\"");
+        assert_eq!(target_major(), Some(14));
+        assert!(!mock.output().contains_key("T3-Idea"));
+        mock.set_setting("target", "\"12\"");
+        assert_eq!(target_major(), None);
+        let o = mock.output().get("T3-Idea").cloned().unwrap_or_default();
+        assert!(
+            o.contains("setting: target has the invalid value \"12\""),
+            "{o}"
+        );
+    }
+
+    #[test]
+    fn dbg1_debug_is_off_unless_switched_on() {
+        let mock = MockHost::install();
+        assert!(!debug_enabled());
+        mock.set_setting("debug.enabled", "true");
+        assert!(debug_enabled());
+        mock.set_setting("debug.enabled", "\"yes\"");
+        assert!(!debug_enabled());
     }
 
     #[test]

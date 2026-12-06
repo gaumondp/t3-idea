@@ -1,6 +1,7 @@
 //! T3-Idea: TYPO3 support for OpenIDEA. Logic lives in the `t3idea-*` crates;
 //! this crate maps it onto the OpenIDEA plugin API.
 
+mod debug;
 mod ext;
 mod fluid;
 mod fluid_tokens;
@@ -37,7 +38,8 @@ pub struct T3Idea;
 impl Plugin for T3Idea {
     /// A new instance: problems an earlier one published may be outdated, so they are cleared
     /// (see `republish`).
-    fn activate(&mut self, _ctx: &Context) -> Result<(), Error> {
+    fn activate(&mut self, ctx: &Context) -> Result<(), Error> {
+        debug::remember(ctx);
         republish::clear_all();
         Ok(())
     }
@@ -48,7 +50,10 @@ impl Plugin for T3Idea {
         _ctx: &Invocation,
         _arg: Option<&str>,
     ) -> Result<Option<String>, Error> {
-        Err(Error::NotFound(format!("command {id}")))
+        match id {
+            "debug-report" => debug::run_report(),
+            _ => Err(Error::NotFound(format!("command {id}"))),
+        }
     }
 
     /// Indexes the projects the events concern, in the background (see `warm`).
@@ -88,7 +93,11 @@ impl Plugin for T3Idea {
 
 impl SyntaxProvider for T3Idea {
     fn highlights(&mut self, language: &str, text: &str) -> Vec<Token> {
-        index::editor("highlights", || ts::highlights(language, text))
+        index::editor("highlights", || {
+            let tokens = ts::highlights(language, text);
+            debug::check_highlights(language, text, tokens.len());
+            tokens
+        })
     }
 
     fn outline(&mut self, language: &str, text: &str) -> Vec<Symbol> {
@@ -245,6 +254,42 @@ mod tests {
     use super::*;
     use openidea_plugin::mock::MockHost;
     use openidea_plugin::text;
+
+    #[test]
+    fn dbg4_highlights_note_an_unknown_language_but_not_a_good_answer() {
+        let mock = MockHost::install();
+        mock.set_setting("debug.enabled", "true");
+        assert!(!T3Idea.highlights("typoscript", "page = PAGE").is_empty());
+        assert!(!mock.output().contains_key("T3-Idea"));
+        T3Idea.highlights("html", "<p>");
+        let o = mock.output().get("T3-Idea").cloned().unwrap_or_default();
+        assert!(o.contains("highlights: unknown language html"), "{o}");
+    }
+
+    #[test]
+    fn dbg7_the_debug_report_is_a_command_and_activation_feeds_it() {
+        let mock = MockHost::install();
+        let mut plugin = T3Idea;
+        plugin
+            .activate(&Context {
+                plugin_id: "t3idea.t3-idea".into(),
+                plugin_version: "7.7.7".into(),
+                api_version: "1.19".into(),
+                capabilities: vec!["clipboard".into()],
+            })
+            .unwrap();
+        assert_eq!(
+            plugin
+                .run_command("debug-report", &mock.invocation(), None)
+                .unwrap(),
+            None
+        );
+        assert!(mock.clipboard().unwrap().contains("plugin: 7.7.7"));
+        assert!(matches!(
+            plugin.run_command("nope", &mock.invocation(), None),
+            Err(Error::NotFound(_))
+        ));
+    }
 
     #[test]
     fn typoscript_problems_reach_the_host_while_typing() {
@@ -502,6 +547,37 @@ mod manifest_files {
             );
         }
         assert!(include_str!("../plugin.toml").contains("schema = \"settings/schema.json\""));
+    }
+
+    #[test]
+    fn dbg8_the_debug_mode_is_declared_and_documented() {
+        let manifest = include_str!("../plugin.toml");
+        assert!(manifest.contains("id = \"debug-report\""));
+        assert!(manifest.contains("title = \"T3-Idea: Copy Debug Report\""));
+        assert!(manifest.contains("optional = [\"clipboard\"]"));
+        assert!(
+            manifest.contains("\"clipboard\" = "),
+            "an optional capability has its reason"
+        );
+        assert!(manifest.contains("version = \"0.1.2\""));
+        assert!(manifest.contains("0.1.2: debug mode"));
+        let schema: serde_json::Value =
+            serde_json::from_str(include_str!("../settings/schema.json")).unwrap();
+        assert_eq!(schema["properties"]["debug.enabled"]["default"], false);
+        assert_eq!(
+            include_str!("../Cargo.toml")
+                .lines()
+                .find(|l| l.starts_with("version"))
+                .unwrap(),
+            "version = \"0.1.2\""
+        );
+        let readme = include_str!("../../README.md");
+        assert!(readme.contains("## Debug mode"));
+        assert!(readme.contains("Copy Debug Report"));
+        assert!(readme.contains("debug.enabled") || readme.contains("Debug mode"));
+        assert!(readme.contains("| `clipboard` |"));
+        assert!(!readme.contains("asks for two low-risk capabilities"));
+        assert!(readme.contains(crate::debug::ISSUES_URL));
     }
 
     #[test]

@@ -65,12 +65,24 @@ T3-Idea is an independent project. It is not affiliated with or endorsed by the 
 
 ## Permissions
 
-T3-Idea asks for two low-risk capabilities and nothing else: no network and no program execution. Files change only through quick fixes you apply. The plugin keeps one small file in its private plugin folder (the list of files whose problems it published), which needs no capability.
+T3-Idea requires two low-risk capabilities, accepts one optional capability, and asks for nothing else: no network and no program execution. Files change only through quick fixes you apply. The plugin keeps one small file in its private plugin folder (the list of files whose problems it published), which needs no capability.
 
 | Capability | Why |
 |---|---|
 | `project.read` | Reads the TYPO3 extensions of the open project (`composer.json`, TypoScript, Fluid, labels, TCA, `Services.yaml`) to build its indexes. |
 | `events` | Rebuilds those indexes in the background when a file opens or files change, so the editor never waits for them. |
+| `clipboard` | Optional. Copies the debug report when you run **T3-Idea: Copy Debug Report**. Without it, the report is shown in the T3-Idea Output tab. |
+
+## Debug mode
+
+When something does not work (no highlighting, no problems reported, no indexing), turn on **Debug mode** in **Settings › Plugins › T3-Idea**, reproduce the problem, then run **T3-Idea: Copy Debug Report** (Find Action).
+
+- Only anomalies are noted, never every call: a slow editor call, a call right after an indexing, a highlight answer with no token for a text that has content, an unknown language, a project where no TYPO3 extension is found, a refused publication of problems, an invalid setting.
+- Each note goes to the **T3-Idea** Output tab and to the IDE log at Info level (in a remote window such as WSL, the log of the server: `~/.openidea/logs/server-<key>.log`).
+- The report holds the plugin and plugin API versions, the granted capabilities, the plugin's settings and the latest 50 notes. It holds no file content, and paths are cut to the file name. The notes are kept in memory: after OpenIDEA reclaims the idle plugin they start again.
+- The plugin cannot see a call that OpenIDEA never made, or a plugin that never started. If the report says `no anomaly recorded`, check the plugin's status in **Settings › Plugins** (status, call statistics, permissions still to accept).
+
+To help the developer, open an issue at https://github.com/gaumondp/t3-idea/issues and paste the report. Add your OpenIDEA version, your operating system and whether the project is open in a remote window (WSL, SSH, container).
 
 ## How it is tested
 

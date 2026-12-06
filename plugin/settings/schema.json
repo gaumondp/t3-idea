@@ -21,6 +21,12 @@
       "items": { "type": "string" },
       "default": []
     },
+    "debug.enabled": {
+      "type": "boolean",
+      "title": "Debug mode",
+      "description": "Note anomalies (slow or empty answers, a project without a TYPO3 extension, a refused publication, an invalid setting) in the T3-Idea Output tab and in the IDE log. Run T3-Idea: Copy Debug Report to get a report for an issue.",
+      "default": false
+    },
     "conformance.enabled": {
       "type": "boolean",
       "title": "Conformance diagnostics",

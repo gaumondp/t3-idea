@@ -91,11 +91,15 @@ pub fn editor<T>(name: &str, f: impl FnOnce() -> T) -> T {
     let outer = EDITOR_SINCE.get();
     let start = outer.unwrap_or_else(Instant::now);
     EDITOR_SINCE.set(Some(start));
+    if outer.is_none() && queued_behind_indexing() {
+        crate::debug::note("call after indexing", name);
+    }
     let out = f();
     EDITOR_SINCE.set(outer);
     let ms = start.elapsed().as_millis();
     if outer.is_none() && ms > SLOW_MS {
         log_warn(&format!("slow editor call {name}: {ms} ms"));
+        crate::debug::note("slow editor call", &format!("{name}: {ms} ms"));
     }
     out
 }
@@ -303,6 +307,22 @@ mod tests {
         assert_eq!(take_pending().len(), 1);
         assert_eq!(cached("count", &p, count).as_deref(), Some(&2));
         assert!(is_fresh("count", &p));
+    }
+
+    #[test]
+    fn dbg4_slow_and_queued_calls_are_noted_fast_ones_are_not() {
+        let mock = MockHost::install();
+        mock.set_setting("debug.enabled", "true");
+        editor("quick", || ());
+        assert!(!mock.output().contains_key("T3-Idea"));
+        editor("slow one", || {
+            std::thread::sleep(std::time::Duration::from_millis(SLOW_MS as u64 + 30))
+        });
+        indexing_ended();
+        editor("after indexing", || ());
+        let o = mock.output().get("T3-Idea").cloned().unwrap_or_default();
+        assert!(o.contains("slow editor call: slow one: "), "{o}");
+        assert!(o.contains("call after indexing: after indexing"), "{o}");
     }
 
     #[test]

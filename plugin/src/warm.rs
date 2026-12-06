@@ -182,6 +182,8 @@ pub fn warm(project: &Project) -> Warmed {
     let start = Instant::now();
     let ext_start = start;
     if ext::cached_extensions(project).is_ok_and(|m| m.keys().is_empty()) {
+        let root = project.root().unwrap_or_default();
+        crate::debug::note("indexing", &format!("no TYPO3 extension found in {root}"));
         return Warmed::NotTypo3;
     }
     let ext_ms = ext_start.elapsed().as_millis();
@@ -247,6 +249,21 @@ mod tests {
     use openidea_plugin::mock::MockHost;
 
     const COMPOSER: &str = r#"{"name":"v/e","type":"typo3-cms-extension","extra":{"typo3/cms":{"extension-key":"e"}}}"#;
+
+    #[test]
+    fn dbg5_a_project_without_extension_is_noted() {
+        let mock = MockHost::install();
+        mock.set_setting("debug.enabled", "true");
+        mock.set_project_root(Some("/work/site"));
+        mock.add_file("/work/site/readme.txt", "x");
+        let p = host::project_of("/work/site/readme.txt").expect("project");
+        assert_eq!(warm(&p), Warmed::NotTypo3);
+        let o = mock.output().get("T3-Idea").cloned().unwrap_or_default();
+        assert!(
+            o.contains("indexing: no TYPO3 extension found in site"),
+            "{o}"
+        );
+    }
 
     #[test]
     fn events_name_the_projects_to_index() {

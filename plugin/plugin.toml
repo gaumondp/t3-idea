@@ -1,7 +1,7 @@
 id = "t3idea.t3-idea"
 name = "T3-Idea"
-version = "0.1.1"
-change-notes = "0.1.1: every file-changing action now keeps the meaning of the code. Moving a service's only tag to a PHP attribute keeps the service definition, and is refused when the class already has a non-repeatable attribute (AsCommand, AsController). Replace with @import is offered only when @import loads the same TypoScript. Fluid tag and inline conversions keep value types (numbers, true, false, null)."
+version = "0.1.2"
+change-notes = "0.1.2: debug mode. Turn on Debug mode in the plugin settings, and T3-Idea notes anomalies (slow or empty answers, a project without a TYPO3 extension, a refused publication, an invalid setting) in its Output tab and in the IDE log. The command T3-Idea: Copy Debug Report copies a report to paste in an issue; it asks for the optional clipboard capability. 0.1.1: every file-changing action now keeps the meaning of the code. Moving a service's only tag to a PHP attribute keeps the service definition, and is refused when the class already has a non-repeatable attribute (AsCommand, AsController). Replace with @import is offered only when @import loads the same TypoScript. Fluid tag and inline conversions keep value types (numbers, true, false, null)."
 description = "A TYPO3-centric plugin for TypoScript, Fluid, XLIFF and TCA. TYPO3 13 and 14 support: TypoScript and TSconfig (highlighting, structure, completion, navigation, checks), Fluid (ViewHelpers, partials, layouts, sections), XLIFF labels, TCA, Services.yaml, EXT: links and TYPO3 14 conformance checks."
 authors = ["Patrick Gaumond"]
 license = "Apache-2.0"
@@ -23,10 +23,18 @@ activation = [
 
 [capabilities]
 required = ["project.read", "events"]
+optional = ["clipboard"]
 
 [capabilities.reasons]
 "project.read" = "Reads the TYPO3 extensions of the open project (composer.json, TypoScript, Fluid, labels, TCA, Services.yaml) to build its indexes."
 "events" = "Rebuilds those indexes in the background when a file opens or files change, so the editor never waits for them."
+
+"clipboard" = "Copies the debug report to the clipboard when you run T3-Idea: Copy Debug Report. Without it the report is shown in the T3-Idea Output tab."
+
+[[contributes.commands]]
+id = "debug-report"
+title = "T3-Idea: Copy Debug Report"
+category = "T3-Idea"
 
 [contributes.settings]
 schema = "settings/schema.json"

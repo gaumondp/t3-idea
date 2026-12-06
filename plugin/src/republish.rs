@@ -160,5 +160,21 @@ fn publish(path: &str, items: &[Diagnostic]) {
             LogLevel::Warn,
             &format!("publishing problems of {path}: {e:?}"),
         );
+        crate::debug::note("publishing problems", &format!("{path}: {e:?}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openidea_plugin::mock::MockHost;
+
+    #[test]
+    fn dbg6_a_refused_publication_is_noted() {
+        let mock = MockHost::install().with_capabilities(&["events"]);
+        mock.set_setting("debug.enabled", "true");
+        publish("/p/a.typoscript", &[]);
+        let o = mock.output().get("T3-Idea").cloned().unwrap_or_default();
+        assert!(o.contains("publishing problems: a.typoscript"), "{o}");
     }
 }
