@@ -574,6 +574,7 @@ mod manifest_files {
         let readme = include_str!("../../README.md");
         assert!(readme.contains("## Debug mode"));
         assert!(readme.contains("Copy Debug Report"));
+        assert!(readme.contains("Output: T3-Idea"));
         assert!(readme.contains("debug.enabled") || readme.contains("Debug mode"));
         assert!(readme.contains("| `clipboard` |"));
         assert!(!readme.contains("asks for two low-risk capabilities"));

@@ -71,14 +71,15 @@ T3-Idea requires two low-risk capabilities, accepts one optional capability, and
 |---|---|
 | `project.read` | Reads the TYPO3 extensions of the open project (`composer.json`, TypoScript, Fluid, labels, TCA, `Services.yaml`) to build its indexes. |
 | `events` | Rebuilds those indexes in the background when a file opens or files change, so the editor never waits for them. |
-| `clipboard` | Optional. Copies the debug report when you run **T3-Idea: Copy Debug Report**. Without it, the report is shown in the T3-Idea Output tab. |
+| `clipboard` | Optional. Copies the debug report when you run **T3-Idea: Copy Debug Report**. Without it, the report is only shown in the tab **Output: T3-Idea**. |
 
 ## Debug mode
 
 When something does not work (no highlighting, no problems reported, no indexing), turn on **Debug mode** in **Settings › Plugins › T3-Idea**, reproduce the problem, then run **T3-Idea: Copy Debug Report** (Find Action).
 
 - Only anomalies are noted, never every call: a slow editor call, a call right after an indexing, a highlight answer with no token for a text that has content, an unknown language, a project where no TYPO3 extension is found, a refused publication of problems, an invalid setting.
-- Each note goes to the **T3-Idea** Output tab and to the IDE log at Info level (in a remote window such as WSL, the log of the server: `~/.openidea/logs/server-<key>.log`).
+- Each note is stored in the **T3-Idea** output and written to the IDE log at Info level (in a remote window such as WSL, the log of the server: `~/.openidea/logs/server-<key>.log`).
+- The command also opens the output as an editor tab titled **Output: T3-Idea** (the IDE only shows it when a plugin opens it, so it is the only place to read the stored notes). Without the `clipboard` capability, copy the report from that tab.
 - The report holds the plugin and plugin API versions, the granted capabilities, the plugin's settings and the latest 50 notes. It holds no file content, and paths are cut to the file name. The notes are kept in memory: after OpenIDEA reclaims the idle plugin they start again.
 - The plugin cannot see a call that OpenIDEA never made, or a plugin that never started. If the report says `no anomaly recorded`, check the plugin's status in **Settings › Plugins** (status, call statistics, permissions still to accept).
 

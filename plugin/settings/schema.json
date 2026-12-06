@@ -24,7 +24,7 @@
     "debug.enabled": {
       "type": "boolean",
       "title": "Debug mode",
-      "description": "Note anomalies (slow or empty answers, a project without a TYPO3 extension, a refused publication, an invalid setting) in the T3-Idea Output tab and in the IDE log. Run T3-Idea: Copy Debug Report to get a report for an issue.",
+      "description": "Note anomalies (slow or empty answers, a project without a TYPO3 extension, a refused publication, an invalid setting) in the T3-Idea output and in the IDE log. Run T3-Idea: Copy Debug Report to open that output (tab 'Output: T3-Idea') and copy a report for an issue.",
       "default": false
     },
     "conformance.enabled": {

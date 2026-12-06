@@ -139,10 +139,13 @@ pub fn report() -> String {
     )
 }
 
-/// Command `debug-report`: copies the report, or shows it in the Output tab when the clipboard
-/// is refused.
+/// Command `debug-report`: shows the report in the Output tab and copies it to the clipboard
+/// (when the clipboard capability is refused, the tab is the only copy).
 pub fn run_report() -> Result<Option<String>, Error> {
     let text = report();
+    // The Output tab (titled "Output: T3-Idea") only opens when a plugin reveals it.
+    let _ = host::output_append(CHANNEL, &text);
+    let _ = host::output_reveal(CHANNEL);
     match host::copy_to_clipboard(&text) {
         Ok(()) => host::notify(
             NotificationLevel::Info,
@@ -150,8 +153,6 @@ pub fn run_report() -> Result<Option<String>, Error> {
             &format!("Paste it in a new issue to help the developer: {ISSUES_URL}"),
         ),
         Err(_) => {
-            let _ = host::output_append(CHANNEL, &text);
-            let _ = host::output_reveal(CHANNEL);
             host::notify(
                 NotificationLevel::Warning,
                 "T3-Idea debug report not copied",
@@ -290,7 +291,10 @@ mod tests {
         let n = mock.notifications();
         assert_eq!(n.len(), 1);
         assert!(n[0].body.contains(ISSUES_URL));
-        assert!(output(&mock).is_empty());
+        assert!(
+            output(&mock).contains("T3-Idea debug report"),
+            "the Output tab that the command opens shows the report too"
+        );
     }
 
     #[test]
