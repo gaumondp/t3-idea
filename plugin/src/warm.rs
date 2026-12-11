@@ -167,6 +167,11 @@ pub enum Warmed {
     Cancelled,
 }
 
+/// Opens the indexing task, shown with the IDE's background tasks; dropping it ends it.
+fn begin() -> host::Task {
+    host::begin_task("T3-Idea: indexing the TYPO3 project", true)
+}
+
 /// Builds the stale indexes of `project` in a host task and runs queued usage searches. Does
 /// nothing when everything is fresh and nothing is queued, so a 60 s tick costs one check.
 pub fn warm(project: &Project) -> Warmed {
@@ -175,9 +180,12 @@ pub fn warm(project: &Project) -> Warmed {
         index::clean(project);
         return Warmed::Indexed { built: false };
     }
-    // A project without a TYPO3 extension has nothing to index: no task, no other scan. The
-    // extension map stays cached, so later ticks cost one check.
+    // A project without a TYPO3 extension has nothing to index: no other scan. The extension
+    // map stays cached, so later ticks cost one check without a task.
     let ext_stale = !index::is_fresh("extensions", project);
+    // Rebuilding the map lists the whole project, which can take seconds; an event has 5 s,
+    // a call with an open task 60 s (OpenIDEA "Background work"). So the task opens first.
+    let early = ext_stale.then(begin);
     // The total starts here, so it includes the extension map built by the check below.
     let start = Instant::now();
     let ext_start = start;
@@ -188,7 +196,7 @@ pub fn warm(project: &Project) -> Warmed {
     }
     let ext_ms = ext_start.elapsed().as_millis();
     let root = project.root().unwrap_or_default();
-    let task = host::begin_task("T3-Idea: indexing the TYPO3 project", true);
+    let task = early.unwrap_or_else(begin);
     type Step = (&'static str, fn(&Project));
     let steps: [Step; 5] = [
         ("extensions", |p| {
@@ -406,21 +414,36 @@ mod tests {
     }
 
     #[test]
-    fn a_project_without_a_typo3_extension_gets_no_indexing_task() {
+    fn the_typo3_check_runs_inside_a_task_only_when_the_extension_map_is_rebuilt() {
         let mock = MockHost::install();
         mock.set_project_root(Some("/p"));
         mock.add_file("/p/package.json", "{}");
         mock.add_file("/p/composer.json", r#"{"name":"v/app","type":"project"}"#);
         let p = host::project_of("/p/a").expect("project");
-        warm(&p);
-        warm(&p);
-        assert!(mock.tasks().is_empty(), "no task: nothing TYPO3 to index");
+        // Listing a large project for composer.json files can take seconds; outside a task
+        // an event only has 5 s (OpenIDEA 0.1.59 log: "events: timed out after 5s").
+        assert_eq!(warm(&p), Warmed::NotTypo3);
+        assert_eq!(
+            mock.tasks().len(),
+            1,
+            "the extension map is built inside a task"
+        );
+        assert_eq!(warm(&p), Warmed::NotTypo3);
+        assert_eq!(
+            mock.tasks().len(),
+            1,
+            "a cached map is checked without a task"
+        );
         // Adding an extension makes the next event index the project.
         mock.add_file("/p/packages/e/composer.json", COMPOSER);
         mock.bump_project_generation("/p");
         let p = host::project_of("/p/a").expect("project");
         warm(&p);
-        assert_eq!(mock.tasks().len(), 1);
+        assert_eq!(
+            mock.tasks().len(),
+            2,
+            "one task for the rebuilt map and the indexes"
+        );
         assert!(is_fresh(&p));
     }
 
