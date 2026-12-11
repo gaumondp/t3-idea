@@ -559,8 +559,9 @@ mod manifest_files {
             manifest.contains("\"clipboard\" = "),
             "an optional capability has its reason"
         );
-        assert!(manifest.contains("version = \"0.1.2\""));
+        assert!(manifest.contains("version = \"0.1.3\""));
         assert!(manifest.contains("0.1.2: debug mode"));
+        assert!(manifest.contains("change-notes = \"0.1.3: "));
         let schema: serde_json::Value =
             serde_json::from_str(include_str!("../settings/schema.json")).unwrap();
         assert_eq!(schema["properties"]["debug.enabled"]["default"], false);
@@ -569,7 +570,7 @@ mod manifest_files {
                 .lines()
                 .find(|l| l.starts_with("version"))
                 .unwrap(),
-            "version = \"0.1.2\""
+            "version = \"0.1.3\""
         );
         let readme = include_str!("../../README.md");
         assert!(readme.contains("## Debug mode"));

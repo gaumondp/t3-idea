@@ -204,7 +204,7 @@ version = "0.0.0"
 
 [[package]]
 name = "t3idea-plugin"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "openidea-plugin",
  "serde_json",
